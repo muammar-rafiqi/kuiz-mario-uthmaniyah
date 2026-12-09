@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mario Sirah: Kerajaan Uthmaniyah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #1a202c;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .retro-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        #gameCanvas {
+            background: linear-gradient(to bottom, #5c94fc 0%, #8cb4fc 70%, #d8e8fc 100%);
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .mario-btn {
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 5px 0 #b91c1c;
+        }
+        .mario-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #b91c1c;
+        }
+        .control-btn {
+            user-select: none;
+            -webkit-user-select: none;
+            box-shadow: 0 6px 0 #1e3a8a;
+        }
+        .control-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1e3a8a;
+        }
+        .jump-btn {
+            box-shadow: 0 6px 0 #991b1b;
+        }
+        .jump-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #991b1b;
+        }
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-gold {
+            animation: pulse-gold 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 text-white">
+
+    <!-- Header / Papan Skor -->
+    <header class="w-full max-w-4xl bg-gray-900 border-4 border-yellow-500 rounded-xl p-3 sm:p-4 mb-2 flex flex-wrap justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl sm:text-3xl">🕌</span>
+            <div>
+                <h1 class="retro-font text-xs sm:text-sm md:text-base text-yellow-400 leading-tight">MARIO SIRAH</h1>
+                <p class="text-xs text-gray-300">Kerajaan Uthmaniyah (Tingkatan 5)</p>
+            </div>
+        </div>
+        
+        <div class="flex space-x-4 sm:space-x-6 mt-2 sm:mt-0 text-xs sm:text-sm retro-font">
+            <div class="text-center">
+                <span class="block text-gray-400 text-[10px]">SOALAN</span>
+                <span id="questionCounter" class="text-white">1/10</span>
+            </div>
+            <div class="text-center">
+                <span class="block text-gray-400 text-[10px]">MARKAH</span>
+                <span id="scoreDisplay" class="text-yellow-400">0</span>
+            </div>
+            <div class="text-center">
+                <span class="block text-gray-400 text-[10px]">NYAWA</span>
+                <span id="livesDisplay" class="text-red-500">❤️❤️❤️</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Paparan Soalan & Pilihan Jawapan (A, B, C, D) -->
+    <div id="questionBoard" class="w-full max-w-4xl bg-slate-800 border-2 border-slate-600 rounded-xl p-3 sm:p-4 mb-2 shadow-md">
+        <div class="flex items-start space-x-2 mb-2">
+            <span class="bg-yellow-500 text-black font-bold px-2 py-1 rounded text-xs sm:text-sm shrink-0">SOALAN</span>
+            <h2 id="questionText" class="text-sm sm:text-base md:text-lg font-semibold text-white leading-snug">
+                Memuatkan soalan...
+            </h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+            <div id="optA" class="bg-slate-700 p-2 rounded-lg border border-slate-500 flex items-center space-x-2">
+                <span class="bg-red-600 text-white font-bold w-6 h-6 rounded flex items-center justify-center shrink-0">A</span>
+                <span class="opt-text text-gray-100">Pilihan A</span>
+            </div>
+            <div id="optB" class="bg-slate-700 p-2 rounded-lg border border-slate-500 flex items-center space-x-2">
+                <span class="bg-blue-600 text-white font-bold w-6 h-6 rounded flex items-center justify-center shrink-0">B</span>
+                <span class="opt-text text-gray-100">Pilihan B</span>
+            </div>
+            <div id="optC" class="bg-slate-700 p-2 rounded-lg border border-slate-500 flex items-center space-x-2">
+                <span class="bg-green-600 text-white font-bold w-6 h-6 rounded flex items-center justify-center shrink-0">C</span>
+                <span class="opt-text text-gray-100">Pilihan C</span>
+            </div>
+            <div id="optD" class="bg-slate-700 p-2 rounded-lg border border-slate-500 flex items-center space-x-2">
+                <span class="bg-yellow-600 text-white font-bold w-6 h-6 rounded flex items-center justify-center shrink-0">D</span>
+                <span class="opt-text text-gray-100">Pilihan D</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kawasan Kanvas Permainan -->
+    <div class="relative w-full max-w-4xl flex-grow min-h-[240px] sm:min-h-[300px] max-h-[380px] mb-2">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Skrin Mula (Overlay) -->
+        <div id="startScreen" class="absolute inset-0 bg-black/80 rounded-xl flex flex-col items-center justify-center p-4 text-center z-10">
+            <div class="text-5xl mb-3 animate-bounce">🍄🕌</div>
+            <h2 class="retro-font text-lg sm:text-2xl text-yellow-400 mb-2">MISI KERAJAAN UTHMANIYAH</h2>
+            <p class="text-xs sm:text-sm text-gray-300 max-w-md mb-6 leading-relaxed">
+                Bantu Mario mengumpul ilmu Sirah! Gerakkan Mario dan <b>lompat langgar blok [A], [B], [C], atau [D]</b> dari bawah untuk memilih jawapan yang tepat.
+            </p>
+            <button onclick="startGame()" class="mario-btn retro-font bg-red-600 hover:bg-red-500 text-white px-6 py-4 rounded-xl text-sm sm:text-base cursor-pointer">
+                MULA PERMAINAN
+            </button>
+        </div>
+
+        <!-- Mesej Maklum Balas (Betul/Salah) -->
+        <div id="feedbackModal" class="hidden absolute inset-0 bg-black/75 rounded-xl flex flex-col items-center justify-center p-4 text-center z-20">
+            <div id="feedbackIcon" class="text-5xl mb-2">✅</div>
+            <h3 id="feedbackTitle" class="retro-font text-base sm:text-xl mb-2 text-green-400">TAHNIAH!</h3>
+            <p id="feedbackDesc" class="text-xs sm:text-sm text-white max-w-md mb-4 bg-gray-800 p-3 rounded-lg border border-gray-600">
+                Penerangan jawapan akan dipaparkan di sini.
+            </p>
+            <button id="nextBtn" onclick="nextQuestion()" class="retro-font bg-yellow-500 hover:bg-yellow-400 text-black px-5 py-3 rounded-xl text-xs sm:text-sm font-bold shadow-lg cursor-pointer">
+                SOALAN SETERUSNYA ➡️
+            </button>
+        </div>
+
+        <!-- Skrin Tamat Permainan -->
+        <div id="gameOverScreen" class="hidden absolute inset-0 bg-black/90 rounded-xl flex flex-col items-center justify-center p-4 text-center z-30">
+            <div id="endIcon" class="text-5xl mb-3">🏆</div>
+            <h2 id="endTitle" class="retro-font text-lg sm:text-2xl text-yellow-400 mb-2">TAMAT PERMAINAN</h2>
+            <p id="endMessage" class="text-sm text-gray-300 mb-2">Anda telah menamatkan cabaran Sirah Uthmaniyah!</p>
+            <div class="bg-gray-800 border-2 border-yellow-500 rounded-xl p-4 mb-6">
+                <p class="text-xs text-gray-400">MARKAH KESELURUHAN</p>
+                <p id="finalScore" class="retro-font text-2xl sm:text-3xl text-yellow-400 mt-1">0</p>
+            </div>
+            <button onclick="startGame()" class="mario-btn retro-font bg-green-600 hover:bg-green-500 text-white px-6 py-4 rounded-xl text-xs sm:text-sm cursor-pointer">
+                MAIN SEMULA 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- Kawalan Sentuh (Mobile & Tablet) + Panduan Papan Kekunci -->
+    <div class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-2 pb-1">
+        <div class="hidden sm:block text-xs text-gray-400">
+            ⌨️ Kawalan: <b>Anak Panah Kiri/Kanan</b> (Gerak) | <b>Spacebar / Atas</b> (Lompat)
+        </div>
+        
+        <!-- Butang Kawalan Sentuh -->
+        <div class="flex w-full sm:w-auto justify-between sm:justify-end gap-4 px-2">
+            <div class="flex gap-3">
+                <button id="btnLeft" class="control-btn bg-blue-600 active:bg-blue-500 text-white w-14 h-14 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-2xl font-bold">
+                    ◀
+                </button>
+                <button id="btnRight" class="control-btn bg-blue-600 active:bg-blue-500 text-white w-14 h-14 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-2xl font-bold">
+                    ▶
+                </button>
+            </div>
+            <button id="btnJump" class="jump-btn bg-red-600 active:bg-red-500 text-white px-6 h-14 sm:h-12 rounded-2xl flex items-center justify-center retro-font text-xs sm:text-sm font-bold">
+                LOMPAT ⬆️
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DATA SOALAN PENDIDIKAN ISLAM TINGKATAN 5: KERAJAAN UTHMANIYAH
+         */
+        const questions = [
+            {
+                q: "Siapakah pengasas Kerajaan Uthmaniyah yang pertama?",
+                options: {
+                    A: "Uthman bin Ertughrul",
+                    B: "Sultan Muhammad al-Fateh",
+                    C: "Sultan Sulaiman al-Qanuni",
+                    D: "Orhan bin Uthman"
+                },
+                correct: "A",
+                explanation: "Kerajaan Uthmaniyah diasaskan oleh Uthman bin Ertughrul bin Sulaiman Shah pada tahun 1299M di Sogut, Anatolia."
+            },
+            {
+                q: "Di manakah pusat pemerintahan pertama Kerajaan Uthmaniyah?",
+                options: {
+                    A: "Istanbul",
+                    B: "Sogut",
+                    C: "Bursa",
+                    D: "Edirne"
+                },
+                correct: "B",
+                explanation: "Sogut merupakan pusat pemerintahan pertama sebelum berpindah ke Bursa, Edirne, dan akhirnya Istanbul."
+            },
+            {
+                q: "Siapakah khalifah Uthmaniyah yang berjaya membuka kota Constantinople pada tahun 1453M?",
+                options: {
+                    A: "Sultan Murad I",
+                    B: "Sultan Bayezid I",
+                    C: "Sultan Muhammad al-Fateh",
+                    D: "Sultan Abdul Hamid II"
+                },
+                correct: "C",
+                explanation: "Sultan Muhammad al-Fateh berjaya menawan Constantinople pada usia 21 tahun dan menukarkan namanya kepada Istanbul."
+            },
+            {
+                q: "Apakah gelaran yang diberikan kepada Sultan Sulaiman I kerana sumbangannya menggubal undang-undang?",
+                options: {
+                    A: "Al-Fateh (Pembuka)",
+                    B: "Al-Qanuni (Penggubal Undang-undang)",
+                    C: "As-Saffah",
+                    D: "Al-Mansur"
+                },
+                correct: "B",
+                explanation: "Baginda digelar 'al-Qanuni' kerana memperkenalkan Kanunname (sistem perundangan yang adil dan sistematik)."
+            },
+            {
+                q: "Apakah faktor utama kecemerlangan Kerajaan Uthmaniyah dari aspek ketenteraan?",
+                options: {
+                    A: "Semangat jihad yang tinggi dan tentera Janissari yang berdisiplin",
+                    B: "Bantuan ketenteraan daripada kuasa Eropah",
+                    C: "Penggunaan senjata tradisional semata-mata",
+                    D: "Ketiadaan musuh di sempadan negara"
+                },
+                correct: "A",
+                explanation: "Tentera elit Janissari yang terlatih serta semangat jihad mempertahankan Islam menjadi tunjang kekuatan Uthmaniyah."
+            },
+            {
+                q: "Bagaimanakah Sultan Muhammad al-Fateh membawa kapal perangnya masuk ke Teluk Golden Horn?",
+                options: {
+                    A: "Memecahkan rantai besi di laut menggunakan meriam",
+                    B: "Menarik kapal melalui jalan darat (bukit) menggunakan kayu balak",
+                    C: "Membina terowong bawah tanah",
+                    D: "Menunggu air laut surut sepenuhnya"
+                },
+                correct: "B",
+                explanation: "Strategi luar biasa menarik 70 buah kapal merentasi bukit daratan dalam satu malam mengejutkan tentera Byzantine."
+            },
+            {
+                q: "Antara berikut, yang manakah BUKAN faktor kemerosotan Kerajaan Uthmaniyah?",
+                options: {
+                    A: "Kelemahan kepimpinan sultan-sultan terakhir",
+                    B: "Persaingan kuasa dan campur tangan kuasa asing (Barat)",
+                    C: "Penguasaan ilmu sains dan teknologi yang sangat pesat",
+                    D: "Kemerosotan ekonomi dan bebanan hutang negara"
+                },
+                correct: "C",
+                explanation: "Ketinggalan dalam bidang sains dan teknologi berbanding kuasa Barat merupakan faktor kemerosotan, bukan penguasaan pesat."
+            },
+            {
+                q: "Bilakah tahun berakhirnya pemerintahan sistem Khalifah Kerajaan Uthmaniyah?",
+                options: {
+                    A: "1453 Masihi",
+                    B: "1517 Masihi",
+                    C: "1924 Masihi",
+                    D: "1957 Masihi"
+                },
+                correct: "C",
+                explanation: "Sistem pemerintahan Khilafah Uthmaniyah secara rasminya berakhir pada tahun 1924M selepas kejatuhan Sultan Abdul Majid II."
+            },
+            {
+                q: "Apakah iktibar utama yang boleh diambil daripada kejatuhan Kerajaan Uthmaniyah?",
+                options: {
+                    A: "Umat Islam perlu mengabaikan ilmu duniawi",
+                    B: "Pemimpin hendaklah sentiasa berwaspada terhadap musuh dan menjaga perpaduan",
+                    C: "Kekuatan ekonomi tidak penting dalam sesebuah negara",
+                    D: "Pergantungan sepenuhnya kepada kuasa luar adalah digalakkan"
+                },
+                correct: "B",
+                explanation: "Perpaduan umat, kepimpinan berintegriti, dan penguasaan ilmu sangat penting untuk mengelakkan penjajahan kuasa asing."
+            },
+            {
+                q: "Apakah nama masjid ikonik di Istanbul yang dibina pada zaman Sultan Ahmed I?",
+                options: {
+                    A: "Masjid Biru (Masjid Sultan Ahmed)",
+                    B: "Masjid Nabawi",
+                    C: "Masjid Cordoba",
+                    D: "Masjid Al-Aqsa"
+                },
+                correct: "A",
+                explanation: "Masjid Sultan Ahmed terkenal sebagai Masjid Biru (Blue Mosque) kerana hiasan jubin biru di bahagian dalamnya."
+            }
+        ];
+
+        /**
+         * SISTEM AUDIO (WEB AUDIO API) - Tanpa Fail Luar
+         */
+        const AudioSys = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playJump() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(450, this.ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            },
+            playHit() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playCorrect() {
+                if (!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + i * 0.08);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.08 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + i * 0.08);
+                    osc.stop(this.ctx.currentTime + i * 0.08 + 0.15);
+                });
+            },
+            playWrong() {
+                if (!this.ctx) return;
+                const notes = [250, 180];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + i * 0.15);
+                    gain.gain.setValueAtTime(0.12, this.ctx.currentTime + i * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.15 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + i * 0.15);
+                    osc.stop(this.ctx.currentTime + i * 0.15 + 0.2);
+                });
+            }
+        };
+
+        /**
+         * PEMBOLEHUBAH PERMAINAN & KANVAS
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+        let currentQIndex = 0;
+        let score = 0;
+        let lives = 3;
+
+        // Kawalan Input
+        const keys = { left: false, right: false, up: false };
+
+        // Objek Pemain (Mario)
+        const player = {
+            x: 50,
+            y: 0,
+            width: 34,
+            height: 44,
+            vx: 0,
+            vy: 0,
+            speed: 5,
+            jumpPower: -13,
+            gravity: 0.65,
+            grounded: false,
+            facingRight: true,
+            walkFrame: 0
+        };
+
+        // Blok Pilihan Jawapan (A, B, C, D)
+        let answerBlocks = [];
+        let particles = [];
+        let clouds = [
+            { x: 80, y: 40, scale: 1 },
+            { x: 350, y: 25, scale: 0.8 },
+            { x: 650, y: 45, scale: 1.1 }
+        ];
+
+        // Saiz Tanah
+        let groundHeight = 45;
+
+        /**
+         * PENYELARASAN SAIZ KANVAS RESPONSIF
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            groundHeight = Math.max(35, canvas.height * 0.14);
+            
+            // Pastikan pemain tidak tenggelam jika saiz berubah
+            if (player.y + player.height > canvas.height - groundHeight) {
+                player.y = canvas.height - groundHeight - player.height;
+            }
+            setupBlocksPosition();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * MENYUSUN KEDUDUKAN BLOK JAWAPAN A, B, C, D
+         */
+        function setupBlocksPosition() {
+            const letters = ['A', 'B', 'C', 'D'];
+            const colors = ['#dc2626', '#2563eb', '#16a34a', '#d97706']; // Merah, Biru, Hijau, Kuning
+            const blockSize = Math.min(54, Math.max(40, canvas.width / 12));
+            const totalSpacing = canvas.width * 0.75;
+            const startX = (canvas.width - totalSpacing) / 2 + (totalSpacing / 8) - (blockSize / 2);
+            const stepX = totalSpacing / 4;
+            
+            // Ketinggian blok sesuai untuk dilompat Mario
+            const blockY = canvas.height - groundHeight - (blockSize * 2.5);
+
+            answerBlocks = letters.map((letter, idx) => ({
+                letter: letter,
+                x: startX + idx * stepX,
+                y: blockY,
+                baseY: blockY,
+                width: blockSize,
+                height: blockSize,
+                color: colors[idx],
+                bounceOffset: 0,
+                hit: false
+            }));
+        }
+
+        /**
+         * MEMUATKAN SOALAN SEMASA KE UI
+         */
+        function loadQuestionUI() {
+            const qData = questions[currentQIndex];
+            document.getElementById('questionCounter').innerText = `${currentQIndex + 1}/${questions.length}`;
+            document.getElementById('questionText').innerText = qData.q;
+            
+            document.querySelector('#optA .opt-text').innerText = qData.options.A;
+            document.querySelector('#optB .opt-text').innerText = qData.options.B;
+            document.querySelector('#optC .opt-text').innerText = qData.options.C;
+            document.querySelector('#optD .opt-text').innerText = qData.options.D;
+
+            // Reset posisi Mario & Blok
+            player.x = 30;
+            player.y = canvas.height - groundHeight - player.height;
+            player.vx = 0;
+            player.vy = 0;
+            player.facingRight = true;
+            setupBlocksPosition();
+        }
+
+        /**
+         * MULA & TETAP SEMULA PERMAINAN
+         */
+        function startGame() {
+            AudioSys.init();
+            currentQIndex = 0;
+            score = 0;
+            lives = 3;
+            updateStatsUI();
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('feedbackModal').classList.add('hidden');
+            
+            resizeCanvas();
+            loadQuestionUI();
+            gameState = 'PLAYING';
+        }
+
+        function updateStatsUI() {
+            document.getElementById('scoreDisplay').innerText = score;
+            document.getElementById('livesDisplay').innerText = '❤️'.repeat(Math.max(0, lives));
+        }
+
+        /**
+         * SEMAKAN JAWAPAN APABILA BLOK DILANGGAR
+         */
+        function handleBlockHit(block) {
+            if (gameState !== 'PLAYING') return;
+            
+            AudioSys.playHit();
+            block.bounceOffset = -12;
+            createParticles(block.x + block.width / 2, block.y, block.color);
+            
+            gameState = 'PAUSED';
+            const qData = questions[currentQIndex];
+            const isCorrect = (block.letter === qData.correct);
+
+            setTimeout(() => {
+                const modal = document.getElementById('feedbackModal');
+                const icon = document.getElementById('feedbackIcon');
+                const title = document.getElementById('feedbackTitle');
+                const desc = document.getElementById('feedbackDesc');
+                const nextBtn = document.getElementById('nextBtn');
+
+                if (isCorrect) {
+                    AudioSys.playCorrect();
+                    score += 100;
+                    icon.innerText = '🌟';
+                    title.innerText = 'JAWAPAN TEPAT!';
+                    title.className = 'retro-font text-base sm:text-xl mb-2 text-green-400';
+                    desc.innerHTML = `<span class="text-yellow-400 font-bold">Pilihan ${block.letter} Betul!</span><br>${qData.explanation}`;
+                } else {
+                    AudioSys.playWrong();
+                    lives--;
+                    icon.innerText = '💥';
+                    title.innerText = 'KURANG TEPAT!';
+                    title.className = 'retro-font text-base sm:text-xl mb-2 text-red-400';
+                    desc.innerHTML = `<span class="text-red-300 font-bold">Jawapan sebenar ialah ${qData.correct}.</span><br>${qData.explanation}`;
+                }
+
+                updateStatsUI();
+
+                if (lives <= 0) {
+                    nextBtn.innerText = 'LIHAT KEPUTUSAN 🏁';
+                } else if (currentQIndex >= questions.length - 1) {
+                    nextBtn.innerText = 'TAMATKAN MISI 🏆';
+                } else {
+                    nextBtn.innerText = 'SOALAN SETERUSNYA ➡️';
+                }
+
+                modal.classList.remove('hidden');
+            }, 250);
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedbackModal').classList.add('hidden');
+            
+            if (lives <= 0 || currentQIndex >= questions.length - 1) {
+                endGame();
+            } else {
+                currentQIndex++;
+                loadQuestionUI();
+                gameState = 'PLAYING';
+            }
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            const screen = document.getElementById('gameOverScreen');
+            const title = document.getElementById('endTitle');
+            const msg = document.getElementById('endMessage');
+            const icon = document.getElementById('endIcon');
+            
+            document.getElementById('finalScore').innerText = score;
+            
+            if (lives <= 0) {
+                icon.innerText = '😢';
+                title.innerText = 'NYAWA HABIS!';
+                title.className = 'retro-font text-lg sm:text-2xl text-red-500 mb-2';
+                msg.innerText = 'Jangan putus asa! Ulang kaji nota Sirah Uthmaniyah dan cuba lagi.';
+            } else {
+                icon.innerText = '🏆';
+                title.innerText = 'SYABAS! MISI SELESAI';
+                title.className = 'retro-font text-lg sm:text-2xl text-yellow-400 mb-2';
+                msg.innerText = 'Anda telah menguasai topik Kerajaan Uthmaniyah dengan cemerlang!';
+            }
+            
+            screen.classList.remove('hidden');
+        }
+
+        /**
+         * KESAN ZARAH (PARTICLES)
+         */
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 1) * 8,
+                    size: Math.random() * 6 + 3,
+                    color: color,
+                    life: 25
+                });
+            }
+        }
+
+        /**
+         * KEMASKINI LOGIK FIZIK & PERGERAKAN
+         */
+        function update() {
+            // Gerakkan awan perlahan
+            clouds.forEach(c => {
+                c.x += 0.3;
+                if (c.x > canvas.width + 60) c.x = -80;
+            });
+
+            // Kemaskini pantulan blok
+            answerBlocks.forEach(b => {
+                if (b.bounceOffset < 0) {
+                    b.bounceOffset += 1.5;
+                    if (b.bounceOffset > 0) b.bounceOffset = 0;
+                }
+            });
+
+            // Kemaskini zarah
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // Pergerakan mendatar Mario
+            if (keys.left) {
+                player.vx = -player.speed;
+                player.facingRight = false;
+                player.walkFrame += 0.2;
+            } else if (keys.right) {
+                player.vx = player.speed;
+                player.facingRight = true;
+                player.walkFrame += 0.2;
+            } else {
+                player.vx = 0;
+                player.walkFrame = 0;
+            }
+
+            // Lompatan Mario
+            if (keys.up && player.grounded) {
+                player.vy = player.jumpPower;
+                player.grounded = false;
+                AudioSys.playJump();
+            }
+
+            // Graviti
+            player.vy += player.gravity;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Sempadan Kiri & Kanan Skrin
+            if (player.x < 5) player.x = 5;
+            if (player.x + player.width > canvas.width - 5) {
+                player.x = canvas.width - player.width - 5;
+            }
+
+            // Perlanggaran dengan Tanah
+            const floorY = canvas.height - groundHeight;
+            if (player.y + player.height >= floorY) {
+                player.y = floorY - player.height;
+                player.vy = 0;
+                player.grounded = true;
+            }
+
+            // Perlanggaran dengan Blok Jawapan (A, B, C, D)
+            answerBlocks.forEach(block => {
+                // Semak pertindihan kotak (AABB)
+                if (
+                    player.x < block.x + block.width - 4 &&
+                    player.x + player.width > block.x + 4 &&
+                    player.y < block.y + block.height &&
+                    player.y + player.height > block.y
+                ) {
+                    // Jika Mario melanggar dari BAWAH (sedang melompat naik)
+                    if (player.vy < 0 && player.y >= block.y + block.height * 0.4) {
+                        player.y = block.y + block.height;
+                        player.vy = 2; // Pantul ke bawah
+                        handleBlockHit(block);
+                    } 
+                    // Jika Mario mendarat di ATAS blok
+                    else if (player.vy > 0 && player.y + player.height - player.vy <= block.y + 8) {
+                        player.y = block.y - player.height;
+                        player.vy = 0;
+                        player.grounded = true;
+                    }
+                }
+            });
+        }
+
+        /**
+         * LUKIS GRAFIK PERMAINAN
+         */
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Lukis Awan & Siluet Kubah Masjid di Latar Belakang
+            drawBackgroundDecor();
+
+            // 2. Lukis Tanah & Bata Hijau ala Mario
+            drawGround();
+
+            // 3. Lukis Blok Pilihan Jawapan (A, B, C, D)
+            answerBlocks.forEach(block => {
+                const drawY = block.y + block.bounceOffset;
+                
+                // Bayang blok
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(block.x + 4, drawY + 4, block.width, block.height);
+
+                // Badan blok
+                ctx.fillStyle = block.color;
+                ctx.beginPath();
+                ctx.roundRect(block.x, drawY, block.width, block.height, 8);
+                ctx.fill();
+
+                // Bingkai emas/putih
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#fde047';
+                ctx.stroke();
+
+                // Skru sudut blok ala Mario
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(block.x + 4, drawY + 4, 3, 3);
+                ctx.fillRect(block.x + block.width - 7, drawY + 4, 3, 3);
+                ctx.fillRect(block.x + 4, drawY + block.height - 7, 3, 3);
+                ctx.fillRect(block.x + block.width - 7, drawY + block.height - 7, 3, 3);
+
+                // Huruf A, B, C, D
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `bold ${Math.floor(block.width * 0.45)}px "Press Start 2P", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(block.letter, block.x + block.width / 2, drawY + block.height / 2 + 2);
+            });
+
+            // 4. Lukis Karakter Mario
+            drawMario(player.x, player.y, player.width, player.height, player.facingRight);
+
+            // 5. Lukis Zarah (Particles)
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+        }
+
+        function drawBackgroundDecor() {
+            // Awan
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            clouds.forEach(c => {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 18 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 18 * c.scale, c.y - 6 * c.scale, 22 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 38 * c.scale, c.y, 18 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Bukit & Siluet Kubah Uthmaniyah jauh di latar belakang
+            const floorY = canvas.height - groundHeight;
+            ctx.fillStyle = 'rgba(74, 144, 226, 0.35)';
+            
+            // Kubah Utama
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.82, floorY, 45, Math.PI, 0);
+            ctx.fill();
+            // Menara
+            ctx.fillRect(canvas.width * 0.82 - 58, floorY - 75, 8, 75);
+            ctx.fillRect(canvas.width * 0.82 + 50, floorY - 75, 8, 75);
+        }
+
+        function drawGround() {
+            const floorY = canvas.height - groundHeight;
+            
+            // Tanah Coklat Bata
+            ctx.fillStyle = '#9a3412';
+            ctx.fillRect(0, floorY, canvas.width, groundHeight);
+
+            // Garisan Bata
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2;
+            const brickW = 32;
+            for (let x = 0; x < canvas.width; x += brickW) {
+                ctx.strokeRect(x, floorY + 10, brickW, groundHeight - 10);
+            }
+
+            // Rumput Hijau di Atas
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(0, floorY, canvas.width, 10);
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(0, floorY + 8, canvas.width, 3);
+        }
+
+        function drawMario(x, y, w, h, facingRight) {
+            ctx.save();
+            if (!facingRight) {
+                ctx.translate(x + w, y);
+                ctx.scale(-1, 1);
+                x = 0;
+                y = 0;
+            }
+
+            // Topi Merah Mario
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(x + 4, y, w - 6, 8);
+            ctx.fillRect(x + 4, y + 4, w - 2, 4); // Visor topi
+
+            // Muka (Warna Kulit)
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(x + 6, y + 8, w - 10, 12);
+
+            // Mata & Misai
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x + w - 10, y + 10, 3, 4); // Mata
+            ctx.fillRect(x + w - 12, y + 16, 8, 3); // Misai ikonik
+
+            // Baju Merah & Seluar Overalls Biru
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(x + 4, y + 20, w - 8, 12); // Baju
+            
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(x + 6, y + 24, w - 12, 12); // Overalls
+            
+            // Butang Kuning Overalls
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(x + 9, y + 25, 3, 3);
+            ctx.fillRect(x + w - 12, y + 25, 3, 3);
+
+            // Kasut Coklat (Animasi berjalan)
+            ctx.fillStyle = '#78350f';
+            const step = Math.sin(player.walkFrame) * 3;
+            ctx.fillRect(x + 4 + step, y + 36, 10, 8);
+            ctx.fillRect(x + w - 14 - step, y + 36, 10, 8);
+
+            ctx.restore();
+        }
+
+        /**
+         * GELUNG UTAMA PERMAINAN (GAME LOOP)
+         */
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * PENDAFTARAN KAWALAN PAPAN KEKUNCI & SENTUHAN
+         */
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+                keys.up = true;
+                if (gameState === 'PLAYING') e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.up = false;
+        });
+
+        // Kawalan Sentuh (Touch & Mouse)
+        const bindTouchBtn = (id, keyName) => {
+            const btn = document.getElementById(id);
+            const start = (e) => { e.preventDefault(); keys[keyName] = true; };
+            const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+            
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        };
+
+        bindTouchBtn('btnLeft', 'left');
+        bindTouchBtn('btnRight', 'right');
+        bindTouchBtn('btnJump', 'up');
+
+        // Mulakan selepas halaman dimuatkan sepenuhnya
+        window.onload = function() {
+            resizeCanvas();
+            loadQuestionUI();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
